@@ -68,6 +68,8 @@ a {
 img {
   display: block;
   max-width: 100%;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .skip {
@@ -208,7 +210,25 @@ body.is-booting {
   z-index: 0;
   inset: 0;
   pointer-events: none;
-  background: #3a6ea5 url("assets/bliss.jpg") center bottom / cover no-repeat;
+  background: #3a6ea5 var(--sky-bg, none) center bottom / cover no-repeat;
+}
+
+.guard-notice {
+  position: relative;
+  z-index: 1001;
+  max-width: 420px;
+  margin: 24px auto 0;
+  padding: 12px 16px;
+  border: 1px solid #4f4f4f;
+  border-radius: 4px;
+  background: #141414;
+  color: #dcdcdc;
+  font: 12px/1.5 "Segoe UI", Arial, sans-serif;
+  text-align: center;
+}
+
+.guard-notice a {
+  color: #75a8fa;
 }
 
 .stage {
