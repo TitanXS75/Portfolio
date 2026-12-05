@@ -297,11 +297,16 @@ body.is-booting {
   max-height: calc(100svh - var(--task-h) - 20px);
   resize: both;
   translate: var(--drag-x, 0px) var(--drag-y, 0px);
-  border: 1px solid #0831d9;
+  border: 1px solid #6b88ca;
   border-radius: 8px 8px 0 0;
   background: var(--face);
-  box-shadow: inset 0 0 0 1px #0a3fd0, 3px 6px 22px rgb(0 0 0 / 45%);
+  box-shadow: inset 0 0 0 1px #8aa4e0, 2px 4px 16px rgb(0 0 0 / 32%);
   scroll-margin-top: 16px;
+}
+
+.win.is-active {
+  border-color: #0831d9;
+  box-shadow: inset 0 0 0 1px #0a3fd0, 3px 8px 26px rgb(0 0 0 / 50%);
 }
 
 .win::after {
@@ -325,12 +330,18 @@ body.is-booting {
   gap: 6px;
   padding: 0 5px 0 8px;
   border-radius: 7px 7px 0 0;
-  background: linear-gradient(#0997ff 0, #0053ee 8%, #0050ee 40%, #06f 88%, #06f 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
-  color: #fff;
-  text-shadow: 1px 1px #0f1089;
+  background: linear-gradient(#8ca7e6 0, #7592d8 10%, #7d99de 55%, #8aa5e6 92%, #6d89cf 100%);
+  color: #eef3ff;
+  text-shadow: 1px 1px #4f67a3;
   user-select: none;
   cursor: grab;
   touch-action: none;
+}
+
+.win.is-active .titlebar {
+  background: linear-gradient(#0997ff 0, #0053ee 8%, #0050ee 40%, #06f 88%, #06f 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
+  color: #fff;
+  text-shadow: 1px 1px #0f1089;
 }
 
 .titlebar:active {
@@ -1675,7 +1686,7 @@ body.window-maximized {
 
 .taskbar {
   position: fixed;
-  z-index: 100;
+  z-index: 500;
   right: 0;
   bottom: 0;
   left: 0;
@@ -1711,7 +1722,7 @@ body.window-maximized {
 
 .start-menu {
   position: fixed;
-  z-index: 150;
+  z-index: 550;
   bottom: var(--task-h);
   left: 0;
   width: min(390px, calc(100vw - 12px));
@@ -2043,9 +2054,64 @@ body.window-maximized {
   background: radial-gradient(#a4f5a4, #2fbd2f);
 }
 
+@media (min-width: 561px) {
+  .desktop {
+    display: flex;
+    height: 100svh;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 14px 16px calc(var(--task-h) + 12px);
+  }
+
+  .stage {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .win:not(.is-maximized) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .win-main:not(.is-maximized) {
+    width: min(860px, 100%);
+  }
+
+  .win-projects:not(.is-maximized) {
+    width: min(980px, 100%);
+    height: min(640px, 100%);
+  }
+
+  .win-github:not(.is-maximized) {
+    width: min(940px, 100%);
+    height: min(620px, 100%);
+  }
+
+  .win-contact:not(.is-maximized) {
+    width: min(760px, 100%);
+  }
+
+  .win-about:not(.is-maximized) {
+    width: min(720px, 100%);
+    height: min(560px, 100%);
+  }
+
+  .win-readme:not(.is-maximized) {
+    width: min(520px, 100%);
+  }
+}
+
 @media (min-width: 960px) {
   .desktop {
-    padding-left: 130px;
+    padding-left: 124px;
   }
 
   .icons {
@@ -2055,24 +2121,6 @@ body.window-maximized {
     flex-direction: column;
     gap: 14px;
     margin: 0;
-  }
-
-  .stage {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-  }
-
-  .win-main,
-  .win-projects {
-    grid-column: 1 / -1;
-  }
-
-  .win-about,
-  .win-contact {
-    align-self: stretch;
-  }
-
-  .win-readme {
-    grid-column: 1 / -1;
   }
 }
 
