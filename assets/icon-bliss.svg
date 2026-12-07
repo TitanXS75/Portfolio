@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2268d6"/>
+      <stop offset="68%" stop-color="#7ec2f7"/>
+      <stop offset="100%" stop-color="#cde9fc"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8bd62e"/>
+      <stop offset="100%" stop-color="#3c8212"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69b820"/>
+      <stop offset="100%" stop-color="#295e0a"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="4" width="42" height="40" rx="5" fill="#17449c"/>
+  <rect x="5" y="6" width="38" height="36" rx="3.5" fill="url(#sky)"/>
+  <rect x="9" y="10" width="6" height="6" fill="#fff7d6"/>
+  <rect x="19" y="10" width="11" height="4" fill="#ffffff" opacity="0.95"/>
+  <rect x="22" y="8" width="6" height="3" fill="#ffffff" opacity="0.95"/>
+  <rect x="31" y="13" width="8" height="3" fill="#ffffff" opacity="0.9"/>
+  <path d="M5 29 Q17 21 30 27 T43 26 L43 42 L5 42 Z" fill="url(#hill2)"/>
+  <path d="M5 33 Q19 25 32 32 T43 31 L43 42 L5 42 Z" fill="url(#hill1)"/>
+  <rect x="21" y="25" width="4" height="5" fill="#245edb"/>
+  <rect x="21.5" y="21" width="3" height="3.5" fill="#231e24"/>
+  <rect x="21.5" y="30" width="1.5" height="3" fill="#1e2a3b"/>
+  <rect x="23.5" y="30" width="1.5" height="3" fill="#1e2a3b"/>
+  <rect x="3" y="4" width="42" height="40" rx="5" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5"/>
+</svg>
