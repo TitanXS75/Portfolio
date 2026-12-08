@@ -5,11 +5,12 @@ A responsive, zero-build portfolio styled like a Windows XP desktop. The taskbar
 ## What's Inside
 
 - **`Welcome.exe`** — Overview, highlights, and quick actions.
+- **`Bliss.exe`** — Interactive Three.js 3D Windows XP meadow walk with WASD/mouse camera controls, Auto Walk, sky cycle & presets (`XP Bliss Day`, `Sunset`, `Night`), selectable characters (`Boy`, `Girl`, `Both`), and ambient music.
 - **`Projects` Explorer (`C:\Users\Sarthak\Projects`)** — Curated **Top Picks (10)** and **All Projects (19)** covering all shipped GitHub repositories and hackathon/client builds, with live search, category tabs, clickable keyword tags, and an inline **"What I Did" Properties** inspector pane.
 - **`GitHub.exe`** — `@TitanXS75` repository index (all 15 public repositories) and an interactive **Keywords & Stack Matrix** that cross-filters projects.
-- **`About Me.txt`** — Experience, flagship builds, education, recognition (SIH 2025 Winner, Aavishkar Zonal), and core stack.
+- **`About Me`** — Experience, flagship builds, education, recognition (SIH 2025 Winner, Aavishkar Zonal), and core stack.
 - **`Contact`** — Direct contact details and an email composer with Gmail fallback and copy-to-clipboard support.
-- **`readme.txt`** — Quick navigation guide.
+- **`Readme`** — Quick navigation guide.
 
 ## Run it
 
@@ -29,4 +30,6 @@ No build step or package installation is required.
 - `index.html` — desktop shell, taskbar, Start menu container, and CSP headers
 - `style.css` — Windows XP Luna theme, Start menu, Explorer toolbar, inspector pane, and responsive layout
 - `script.js` — encoded portfolio dataset (`PAYLOAD`), window manager, Projects Explorer, GitHub index, and Start menu logic
+- `bliss.js` — Three.js 3D meadow scene, terrain/grass/flower/cloud shaders, character controller, sky cycle, and ambient audio for `Bliss.exe`
+- `vendor/` — bundled `three.min.js` runtime
 - `assets/` — avatar, Bliss wallpaper variants, and folder/text icons

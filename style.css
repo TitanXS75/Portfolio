@@ -159,6 +159,15 @@ img {
   font-style: italic;
 }
 
+.boot-mobile-note {
+  display: none;
+  margin: 14px 0 0;
+  color: #8f9bb3;
+  font: 12px/1.4 "Segoe UI", Arial, sans-serif;
+  letter-spacing: .03em;
+  text-align: center;
+}
+
 .boot-loading {
   position: absolute;
   bottom: 17%;
@@ -642,8 +651,8 @@ body.window-maximized {
 .welcome-copy h2 {
   margin: 0 0 12px;
   color: var(--brand);
-  font: 800 clamp(29px, 4vw, 46px)/1.04 "Trebuchet MS", var(--font);
-  letter-spacing: -1.6px;
+  font: 800 clamp(24px, 3.1vw, 35px)/1.08 "Trebuchet MS", var(--font);
+  letter-spacing: -1.2px;
 }
 
 .highlight {
@@ -2309,6 +2318,12 @@ body.window-maximized {
   }
 }
 
+@media (max-width: 760px), (max-height: 500px) {
+  .boot-mobile-note {
+    display: block;
+  }
+}
+
 @media (max-width: 760px) {
   .keyword-matrix {
     grid-template-columns: 1fr;
@@ -2412,7 +2427,7 @@ body.window-maximized {
   }
 
   .welcome-copy h2 {
-    font-size: clamp(26px, 7.5vw, 38px);
+    font-size: clamp(22px, 6.2vw, 30px);
   }
 
   .welcome-links {
