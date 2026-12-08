@@ -962,6 +962,7 @@
         pause() { },
         setMuted() { },
         unlock() { },
+        relaunch() { },
       };
     }
 
@@ -1174,6 +1175,11 @@
           this.unlock();
         }
       },
+      relaunch() {
+        muted = false;
+        stepIdx = 0;
+        this.start();
+      },
     };
   }
 
@@ -1248,6 +1254,22 @@
           tryPlay();
         }
       },
+      relaunch() {
+        active = true;
+        muted = false;
+        if (useFallback) {
+          fallback.pause();
+          useFallback = false;
+          el.src = trackUrl;
+          el.load();
+        }
+        el.muted = false;
+        if (!el.paused) el.pause();
+        try {
+          el.currentTime = 0;
+        } catch { }
+        tryPlay();
+      },
     };
   }
 
@@ -1261,6 +1283,15 @@
     const btnCycle = win.querySelector('[data-bliss-cycle]');
     const btnReset = win.querySelector('[data-bliss-reset]');
     const btnSound = win.querySelector('[data-bliss-sound]');
+    let btnRelaunch = win.querySelector('[data-bliss-relaunch]');
+    if (!btnRelaunch && btnSound && btnSound.parentElement) {
+      btnRelaunch = document.createElement('button');
+      btnRelaunch.className = 'bliss-btn';
+      btnRelaunch.type = 'button';
+      btnRelaunch.dataset.blissRelaunch = '';
+      btnRelaunch.textContent = 'Relaunch Music';
+      btnSound.parentElement.appendChild(btnRelaunch);
+    }
     const btnControls = win.querySelector('[data-bliss-toggle="controls"]');
     const btnInfo = win.querySelector('[data-bliss-toggle="info"]');
     const panelControls = win.querySelector('[data-bliss-panel="controls"]');
@@ -1950,6 +1981,14 @@
       btnSound.addEventListener('click', () => {
         state.muted = !state.muted;
         audio.setMuted(state.muted);
+        syncUI();
+      });
+    }
+
+    if (btnRelaunch) {
+      btnRelaunch.addEventListener('click', () => {
+        state.muted = false;
+        audio.relaunch();
         syncUI();
       });
     }
