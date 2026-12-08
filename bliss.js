@@ -1177,6 +1177,80 @@
     };
   }
 
+  function createBlissTrackAudio(trackUrl) {
+    const fallback = createPeacefulAudio();
+    if (typeof window.Audio === 'undefined') {
+      return fallback;
+    }
+
+    const el = new window.Audio(trackUrl);
+    el.loop = true;
+    el.preload = 'auto';
+    el.volume = 0.55;
+
+    let active = false;
+    let muted = false;
+    let useFallback = false;
+
+    function tryPlay() {
+      if (!active || muted || useFallback) return;
+      if (el.paused) {
+        const playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => { });
+        }
+      }
+    }
+
+    el.addEventListener('error', () => {
+      if (useFallback) return;
+      useFallback = true;
+      fallback.setMuted(muted);
+      if (active) fallback.start();
+    });
+
+    return {
+      supported: true,
+      unlock() {
+        if (useFallback) {
+          fallback.unlock();
+          return;
+        }
+        tryPlay();
+      },
+      start() {
+        active = true;
+        if (useFallback) {
+          fallback.start();
+          return;
+        }
+        el.muted = muted;
+        tryPlay();
+      },
+      pause() {
+        active = false;
+        if (useFallback) {
+          fallback.pause();
+          return;
+        }
+        if (!el.paused) el.pause();
+      },
+      setMuted(nextMuted) {
+        muted = Boolean(nextMuted);
+        if (useFallback) {
+          fallback.setMuted(muted);
+          return;
+        }
+        el.muted = muted;
+        if (muted) {
+          if (!el.paused) el.pause();
+        } else if (active) {
+          tryPlay();
+        }
+      },
+    };
+  }
+
   function initBlissApp() {
     const win = document.getElementById('bliss');
     const viewport = document.getElementById('bliss-viewport');
@@ -1196,7 +1270,7 @@
     const charBtns = [...win.querySelectorAll('[data-bliss-char]')];
     const statusTime = win.querySelector('[data-bliss-status-time]');
     const statusMode = win.querySelector('[data-bliss-status-mode]');
-    const audio = createPeacefulAudio();
+    const audio = createBlissTrackAudio('assets/bliss-music.mp3');
 
     const state = {
       initialized: false,
