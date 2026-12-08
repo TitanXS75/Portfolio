@@ -17,6 +17,18 @@
     return Boolean(mobileUA || narrow || lowCores || lowRam);
   };
 
+  const isSmallDisplayDevice = () => {
+    if (typeof window === 'undefined') return false;
+    const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    const smallViewport = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 760px), (max-height: 500px)').matches
+      : (window.innerWidth <= 760 || window.innerHeight <= 500);
+    const coarseTouch = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1024
+      : false;
+    return Boolean(smallViewport || coarseTouch || (mobileUA && window.innerWidth <= 1024));
+  };
+
   const K_GRASS = 0;
   const K_FLOWER = 1;
   const K_HORIZON = 2;
@@ -1189,17 +1201,47 @@
       return fallback;
     }
 
+    const BASE_VOL = 0.55;
+    const FADE_OUT_SEC = 7.0;
+
     const el = new window.Audio(trackUrl);
-    el.loop = true;
+    el.loop = false;
     el.preload = 'auto';
-    el.volume = 0.55;
+    el.volume = BASE_VOL;
 
     let active = false;
     let muted = false;
     let useFallback = false;
+    let fadeTimer = 0;
+
+    function syncEnvelope() {
+      if (useFallback || muted || !active) return;
+      const d = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 180;
+      const t = Number.isFinite(el.currentTime) ? el.currentTime : 0;
+      const outWindow = Math.min(FADE_OUT_SEC, d * 0.25);
+      let gain = 1;
+      if (t >= d - outWindow) {
+        gain = clamp((d - t) / outWindow, 0, 1);
+      }
+      const eased = gain * gain * (3 - 2 * gain);
+      el.volume = clamp(BASE_VOL * eased, 0, 1);
+    }
+
+    function startFadeTimer() {
+      if (fadeTimer) return;
+      fadeTimer = window.setInterval(syncEnvelope, 80);
+    }
+
+    function stopFadeTimer() {
+      if (!fadeTimer) return;
+      window.clearInterval(fadeTimer);
+      fadeTimer = 0;
+    }
 
     function tryPlay() {
       if (!active || muted || useFallback) return;
+      syncEnvelope();
+      startFadeTimer();
       if (el.paused) {
         const playPromise = el.play();
         if (playPromise && typeof playPromise.catch === 'function') {
@@ -1208,8 +1250,20 @@
       }
     }
 
+    el.addEventListener('timeupdate', syncEnvelope);
+
+    el.addEventListener('ended', () => {
+      if (!active || muted || useFallback) return;
+      el.volume = BASE_VOL;
+      try {
+        el.currentTime = 0;
+      } catch { }
+      tryPlay();
+    });
+
     el.addEventListener('error', () => {
       if (useFallback) return;
+      stopFadeTimer();
       useFallback = true;
       fallback.setMuted(muted);
       if (active) fallback.start();
@@ -1235,6 +1289,7 @@
       },
       pause() {
         active = false;
+        stopFadeTimer();
         if (useFallback) {
           fallback.pause();
           return;
@@ -1249,6 +1304,7 @@
         }
         el.muted = muted;
         if (muted) {
+          stopFadeTimer();
           if (!el.paused) el.pause();
         } else if (active) {
           tryPlay();
@@ -1264,6 +1320,7 @@
           el.load();
         }
         el.muted = false;
+        el.volume = BASE_VOL;
         if (!el.paused) el.pause();
         try {
           el.currentTime = 0;
@@ -1307,6 +1364,7 @@
       initialized: false,
       running: false,
       autoWalk: false,
+      sitting: false,
       charMode: 'boy', // 'boy' | 'girl' | 'both'
       cycle: false,
       muted: false,
@@ -1317,6 +1375,7 @@
       charYaw: 0, // 0 faces -Z
       walkPhase: 0,
       walkBlend: 0,
+      sitBlend: 0,
       // Camera orbit state
       dragYaw: 0,
       dragPitch: 0.14,
@@ -1329,9 +1388,13 @@
       camDist: 2.85,
       targetCamDist: 2.85,
       dragging: false,
+      dragPointerId: null,
       lastPointerX: 0,
       lastPointerY: 0,
       keys: new Set(),
+      padX: 0,
+      padZ: 0,
+      isSmallDisplay: isSmallDisplayDevice(),
     };
 
     let renderer, camera, screenCam, mainScene, screenScene, screen;
@@ -1354,6 +1417,11 @@
       if (btnAutoWalk) {
         btnAutoWalk.setAttribute('aria-pressed', String(state.autoWalk));
         btnAutoWalk.textContent = state.autoWalk ? 'Auto Walk: ON' : 'Auto Walk: OFF';
+      }
+      if (btnSit) {
+        btnSit.setAttribute('aria-pressed', String(state.sitting));
+        btnSit.setAttribute('aria-label', state.sitting ? 'Stand up' : 'Sit down');
+        btnSit.hidden = state.isSmallDisplay && Boolean(state.openPanel);
       }
       if (btnCycle) {
         btnCycle.setAttribute('aria-pressed', String(state.cycle));
@@ -1384,9 +1452,24 @@
       }
       if (statusTime) statusTime.textContent = formatClock(state.hour);
       if (statusMode) {
-        statusMode.textContent = state.autoWalk
-          ? 'Auto Walk · Mouse to look · WASD to steer'
-          : 'Manual · WASD to walk · Mouse to look';
+        if (state.isSmallDisplay) {
+          statusMode.textContent = state.sitting
+            ? 'Sitting · Drag to look · Pad to stand'
+            : state.autoWalk
+              ? 'Auto Walk · Drag to look · Pad to steer'
+              : 'Pad to walk · Drag to look';
+        } else {
+          statusMode.textContent = state.sitting
+            ? 'Sitting · Mouse to look · WASD to stand'
+            : state.autoWalk
+              ? 'Auto Walk · Mouse to look · WASD to steer'
+              : 'Manual · WASD to walk · Mouse to look';
+        }
+      }
+      if (pspRoot) {
+        const showPsp = state.isSmallDisplay && !state.openPanel;
+        if (!showPsp) clearPadInput();
+        pspRoot.hidden = !showPsp;
       }
     }
 
@@ -1552,6 +1635,12 @@
     }
 
     function resize() {
+      const nextSmall = isSmallDisplayDevice();
+      if (nextSmall !== state.isSmallDisplay) {
+        state.isSmallDisplay = nextSmall;
+        if (!nextSmall) clearPadInput();
+        syncUI();
+      }
       if (!renderer || !viewport) return;
       W = viewport.clientWidth;
       H = viewport.clientHeight;
@@ -1621,13 +1710,16 @@
       const totalYaw = state.dragYaw + state.hoverYaw;
       const totalPitch = clamp(state.dragPitch + state.hoverPitch, -0.14, 0.72);
 
-      // 3. Movement from WASD + Auto Walk
+      // 3. Movement from WASD + PSP touch pad + Auto Walk
       let moveFwd = 0;
       let moveRight = 0;
       if (state.keys.has('KeyW') || state.keys.has('ArrowUp')) moveFwd += 1;
       if (state.keys.has('KeyS') || state.keys.has('ArrowDown')) moveFwd -= 1;
       if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) moveRight += 1;
       if (state.keys.has('KeyA') || state.keys.has('ArrowLeft')) moveRight -= 1;
+
+      moveFwd += state.padZ;
+      moveRight += state.padX;
 
       if (state.autoWalk && moveFwd === 0) {
         moveFwd = 1;
@@ -1659,28 +1751,47 @@
         state.charYaw += diff * (1 - Math.exp(-dt / 0.1));
       }
 
-      // 4. Character placement on rolling Bliss terrain & walk cycle animation
+      // 4. Character placement on rolling Bliss terrain & walk/sit animation
       const groundY = hillY(state.charX, state.charZ);
 
+      if (activeSpeed > 0.1 && state.sitting) {
+        state.sitting = false;
+        syncUI();
+      }
+
       state.walkBlend += ((activeSpeed > 0.1 ? 1 : 0) - state.walkBlend) * (1 - Math.exp(-dt / 0.12));
+      const sitTarget = state.sitting && activeSpeed <= 0.1 ? 1 : 0;
+      state.sitBlend += (sitTarget - state.sitBlend) * (1 - Math.exp(-dt / 0.16));
       if (activeSpeed > 0.1) {
         state.walkPhase += dt * (isSprint ? 11.5 : 7.6);
       }
 
       const animateRig = (rig, phaseOffset) => {
         const phase = state.walkPhase + phaseOffset;
-        const swing = Math.sin(phase) * 0.62 * state.walkBlend;
-        const strideBob = Math.abs(Math.sin(phase)) * 0.055 * state.walkBlend;
-        const idleBreath = Math.sin(simClock * 2.2 + phaseOffset) * 0.012 * (1 - state.walkBlend);
-        rig.legL.rotation.x = swing;
-        rig.legR.rotation.x = -swing;
-        rig.armL.rotation.x = -swing * 0.82;
-        rig.armR.rotation.x = swing * 0.82;
-        rig.body.position.y = strideBob + idleBreath;
-        rig.body.rotation.x = -0.06 * state.walkBlend;
-        rig.headPivot.rotation.y = Math.sin(phase * 0.5) * 0.04 * state.walkBlend;
+        const walk = state.walkBlend;
+        const sit = state.sitBlend;
+        const swing = Math.sin(phase) * 0.62 * walk;
+        const strideBob = Math.abs(Math.sin(phase)) * 0.055 * walk;
+        const idleBreath = Math.sin(simClock * 2.2 + phaseOffset) * 0.012 * (1 - walk);
+        const sitLook = Math.sin(simClock * 0.9 + phaseOffset) * 0.055 * sit;
+
+        rig.legL.rotation.x = swing + 1.34 * sit;
+        rig.legR.rotation.x = -swing + 1.34 * sit;
+        rig.legL.rotation.z = -0.09 * sit;
+        rig.legR.rotation.z = 0.09 * sit;
+
+        rig.armL.rotation.x = -swing * 0.82 - 0.42 * sit;
+        rig.armR.rotation.x = swing * 0.82 - 0.42 * sit;
+        rig.armL.rotation.z = -0.20 * sit;
+        rig.armR.rotation.z = 0.20 * sit;
+
+        rig.body.position.y = strideBob + idleBreath * (1 - sit * 0.5) - 0.40 * sit;
+        rig.body.rotation.x = -0.06 * walk + 0.16 * sit;
+
+        rig.headPivot.rotation.x = -0.10 * sit + Math.sin(simClock * 0.75 + phaseOffset) * 0.025 * sit;
+        rig.headPivot.rotation.y = Math.sin(phase * 0.5) * 0.04 * walk + sitLook;
         if (rig.hairTail) {
-          rig.hairTail.rotation.x = 0.12 * state.walkBlend + Math.sin(phase * 2.0) * 0.07 * state.walkBlend;
+          rig.hairTail.rotation.x = 0.12 * walk + Math.sin(phase * 2.0) * 0.07 * walk + 0.08 * sit;
         }
       };
 
@@ -1721,7 +1832,7 @@
 
       // 5. Third-person camera behind character
       const lookTargetX = state.charX + fwdX * 0.4;
-      const lookTargetY = groundY + 1.05;
+      const lookTargetY = groundY + 1.05 - 0.34 * state.sitBlend;
       const lookTargetZ = state.charZ + fwdZ * 0.4;
 
       const horizDist = Math.cos(totalPitch) * state.camDist;
@@ -1859,6 +1970,7 @@
     function stopLoop() {
       state.running = false;
       state.keys.clear();
+      clearPadInput();
       if (raf) {
         cancelAnimationFrame(raf);
         raf = 0;
@@ -1871,6 +1983,125 @@
       if (visible) startLoop();
       else stopLoop();
     }
+
+    // Transparent PSP-style 4-arrow walk pad for small display devices
+    const pspRoot = document.createElement('div');
+    pspRoot.className = 'bliss-psp';
+    pspRoot.setAttribute('aria-label', 'Walk controls');
+    pspRoot.hidden = !state.isSmallDisplay || Boolean(state.openPanel);
+    pspRoot.innerHTML = `
+      <div class="bliss-psp-dpad" role="group" aria-label="Walk directional pad">
+        <span class="bliss-psp-ring" aria-hidden="true"></span>
+        <button class="bliss-psp-arm is-up" type="button" data-psp-dir="up" aria-label="Walk forward"><span>▲</span></button>
+        <button class="bliss-psp-arm is-right" type="button" data-psp-dir="right" aria-label="Walk right"><span>▶</span></button>
+        <button class="bliss-psp-arm is-down" type="button" data-psp-dir="down" aria-label="Walk backward"><span>▼</span></button>
+        <button class="bliss-psp-arm is-left" type="button" data-psp-dir="left" aria-label="Walk left"><span>◀</span></button>
+        <span class="bliss-psp-pivot" aria-hidden="true"></span>
+      </div>
+    `;
+    (hudRoot || viewport).appendChild(pspRoot);
+
+    const pspDpad = pspRoot.querySelector('.bliss-psp-dpad');
+    const pspArms = {
+      up: pspRoot.querySelector('[data-psp-dir="up"]'),
+      right: pspRoot.querySelector('[data-psp-dir="right"]'),
+      down: pspRoot.querySelector('[data-psp-dir="down"]'),
+      left: pspRoot.querySelector('[data-psp-dir="left"]'),
+    };
+
+    let dpadPointerId = null;
+
+    function updateDpadVisuals(dirX, dirZ) {
+      if (pspArms.up) pspArms.up.classList.toggle('is-active', dirZ > 0);
+      if (pspArms.down) pspArms.down.classList.toggle('is-active', dirZ < 0);
+      if (pspArms.right) pspArms.right.classList.toggle('is-active', dirX > 0);
+      if (pspArms.left) pspArms.left.classList.toggle('is-active', dirX < 0);
+    }
+
+    function clearPadInput() {
+      dpadPointerId = null;
+      state.padX = 0;
+      state.padZ = 0;
+      updateDpadVisuals(0, 0);
+    }
+
+    function applyDpadFromPoint(clientX, clientY, targetArm) {
+      if (!pspDpad) return;
+      const rect = pspDpad.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      const nx = (clientX - (rect.left + rect.width * 0.5)) / (rect.width * 0.5);
+      const ny = (clientY - (rect.top + rect.height * 0.5)) / (rect.height * 0.5);
+      const dist = Math.hypot(nx, ny);
+
+      let dirX = 0;
+      let dirZ = 0;
+      if (dist < 0.14 && targetArm) {
+        if (targetArm === 'up') dirZ = 1;
+        else if (targetArm === 'down') dirZ = -1;
+        else if (targetArm === 'right') dirX = 1;
+        else if (targetArm === 'left') dirX = -1;
+      } else if (dist >= 0.12) {
+        if (Math.abs(nx) > 0.28) dirX = nx > 0 ? 1 : -1;
+        if (Math.abs(ny) > 0.28) dirZ = ny < 0 ? 1 : -1;
+        if (dirX === 0 && dirZ === 0) {
+          if (Math.abs(nx) > Math.abs(ny)) dirX = nx > 0 ? 1 : -1;
+          else dirZ = ny < 0 ? 1 : -1;
+        }
+      }
+      state.padX = dirX;
+      state.padZ = dirZ;
+      updateDpadVisuals(dirX, dirZ);
+    }
+
+    pspRoot.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    if (pspDpad) {
+      pspDpad.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        audio.unlock();
+        dpadPointerId = e.pointerId;
+        try { pspDpad.setPointerCapture(e.pointerId); } catch { }
+        const armBtn = e.target.closest('[data-psp-dir]');
+        applyDpadFromPoint(e.clientX, e.clientY, armBtn ? armBtn.dataset.pspDir : '');
+      });
+
+      pspDpad.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        applyDpadFromPoint(e.clientX, e.clientY, '');
+      });
+
+      const endDpad = (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        dpadPointerId = null;
+        state.padX = 0;
+        state.padZ = 0;
+        updateDpadVisuals(0, 0);
+      };
+      pspDpad.addEventListener('pointerup', endDpad);
+      pspDpad.addEventListener('pointercancel', endDpad);
+    }
+
+    window.addEventListener('resize', () => {
+      const nextSmall = isSmallDisplayDevice();
+      if (nextSmall !== state.isSmallDisplay) {
+        state.isSmallDisplay = nextSmall;
+        if (!nextSmall) clearPadInput();
+        syncUI();
+      }
+    });
+
+    const btnSit = document.createElement('button');
+    btnSit.className = 'bliss-sit-fab';
+    btnSit.type = 'button';
+    btnSit.dataset.blissSit = '';
+    btnSit.setAttribute('aria-pressed', 'false');
+    btnSit.setAttribute('aria-label', 'Sit down');
+    btnSit.textContent = 'Sit';
+    (hudRoot || viewport).appendChild(btnSit);
 
     // Prevent HUD clicks/hovers from moving camera & unlock audio on user gesture
     if (hudRoot) {
@@ -1891,6 +2122,7 @@
         syncUI();
       }
       state.dragging = true;
+      state.dragPointerId = e.pointerId;
       state.lastPointerX = e.clientX;
       state.lastPointerY = e.clientY;
       viewport.setPointerCapture(e.pointerId);
@@ -1899,15 +2131,13 @@
 
     viewport.addEventListener('pointermove', (e) => {
       const r = viewport.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
+      if (r.width > 0 && r.height > 0 && !state.dragging && e.pointerType !== 'touch') {
         const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
         const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-        if (!state.dragging) {
-          state.targetHoverYaw = -nx * 0.95;
-          state.targetHoverPitch = ny * 0.22;
-        }
+        state.targetHoverYaw = -nx * 0.95;
+        state.targetHoverPitch = ny * 0.22;
       }
-      if (state.dragging) {
+      if (state.dragging && e.pointerId === state.dragPointerId) {
         const dx = e.clientX - state.lastPointerX;
         const dy = e.clientY - state.lastPointerY;
         state.lastPointerX = e.clientX;
@@ -1917,8 +2147,10 @@
       }
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
+      if (e && e.pointerId !== undefined && state.dragPointerId !== null && e.pointerId !== state.dragPointerId) return;
       state.dragging = false;
+      state.dragPointerId = null;
       viewport.classList.remove('is-grabbing');
     };
     viewport.addEventListener('pointerup', endDrag);
@@ -1950,6 +2182,12 @@
       if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) return;
       if (!win.classList.contains('is-active')) return;
       audio.unlock();
+      if (e.code === 'KeyC' && !e.repeat) {
+        state.sitting = !state.sitting;
+        if (state.sitting) state.autoWalk = false;
+        syncUI();
+        return;
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
         if (e.code.startsWith('Arrow')) e.preventDefault();
         state.keys.add(e.code);
@@ -1960,7 +2198,10 @@
       state.keys.delete(e.code);
     });
 
-    window.addEventListener('blur', () => state.keys.clear());
+    window.addEventListener('blur', () => {
+      state.keys.clear();
+      clearPadInput();
+    });
 
     // Floating Pencil (controls) & Info buttons + menu actions
     if (btnControls) {
@@ -1997,6 +2238,15 @@
     if (btnAutoWalk) {
       btnAutoWalk.addEventListener('click', () => {
         state.autoWalk = !state.autoWalk;
+        if (state.autoWalk) state.sitting = false;
+        syncUI();
+      });
+    }
+
+    if (btnSit) {
+      btnSit.addEventListener('click', () => {
+        state.sitting = !state.sitting;
+        if (state.sitting) state.autoWalk = false;
         syncUI();
       });
     }

@@ -82,8 +82,59 @@
     return;
   }
 
-  if (iconsNav) iconsNav.innerHTML = data.icons;
-  if (stage) stage.innerHTML = data.stage;
+  if (iconsNav) {
+    iconsNav.innerHTML = data.icons;
+    iconsNav.insertAdjacentHTML(
+      'beforeend',
+      `
+      <a class="icon icon-recycle" href="#recycle" data-recycle-desktop-icon>
+        <img class="icon-img" src="assets/icon-recycle-empty.svg" width="40" height="40" alt="">
+        <span>Recycle Bin</span>
+      </a>`
+    );
+  }
+  if (stage) {
+    stage.innerHTML = data.stage;
+    stage.insertAdjacentHTML(
+      'beforeend',
+      `
+      <section class="win win-recycle" id="recycle" data-window-name="Recycle Bin" aria-labelledby="recycle-title" hidden>
+        <header class="titlebar">
+          <img class="tb-ico" src="assets/icon-recycle-empty.svg" width="18" height="18" alt="" data-recycle-title-icon>
+          <h2 class="tb-title" id="recycle-title">Recycle Bin</h2>
+          <span class="tb-btns"><button class="tb-min" type="button" data-window-action="minimize"
+              aria-label="Minimize Recycle Bin window"></button><button class="tb-max" type="button"
+              data-window-action="maximize" aria-label="Maximize Recycle Bin window" aria-pressed="false"></button><button
+              class="tb-close" type="button" data-window-action="close"
+              aria-label="Close Recycle Bin window"></button></span>
+        </header>
+        <div class="menubar" aria-hidden="true">
+          <span>File</span><span>Edit</span><span>View</span><span>Help</span>
+        </div>
+        <div class="win-body recycle-body">
+          <div class="recycle-copy">
+            <p class="eyebrow"><span class="status-dot"></span> RECYCLE BIN · THOUGHTS FOR THE FUTURE</p>
+            <h2>Got a thought worth keeping?<br>Drop it here so I can <span class="highlight">recycle it</span> into something better.</h2>
+            <p class="intro">Share an idea, suggestion, or honest feedback below. I will revisit and recycle your thoughts into future learning and better work.</p>
+          </div>
+          <form class="recycle-form" id="recycle-form">
+            <label for="recycle-thought-input">Enter your thoughts</label>
+            <textarea id="recycle-thought-input" name="thought" rows="3" maxlength="500"
+              placeholder="Write an idea, feedback, or something you'd like me to learn &amp; build..." required></textarea>
+            <div class="recycle-form-actions">
+              <button class="xp-button" type="submit">Recycle thought <span aria-hidden="true">♻</span></button>
+            </div>
+            <p class="form-note" id="recycle-form-status" aria-live="polite"></p>
+          </form>
+          <div class="recycle-thoughts" id="recycle-thoughts" hidden></div>
+        </div>
+        <div class="statusbar">
+          <span id="recycle-status-count">0 thoughts recycled</span>
+          <span>Learning &amp; growing</span>
+        </div>
+      </section>`
+    );
+  }
   if (sky && data.bg) {
     const bgUrl = supportsWebP()
       ? (window.innerWidth >= 1400 ? data.bg.hi : data.bg.lo)
@@ -423,6 +474,7 @@
           <button class="start-item" type="button" data-start-window="projects" data-start-tab="fullstack"><span>🌐</span><span>Full-Stack SaaS</span></button>
           <button class="start-item" type="button" data-start-window="projects" data-start-tab="mobile"><span>📱</span><span>Mobile &amp; Offline</span></button>
           <button class="start-item" type="button" data-start-window="projects" data-start-tab="tools"><span>🛠</span><span>Tools &amp; OSS</span></button>
+          <button class="start-item" type="button" data-start-window="recycle"><span>🗑</span><span>Recycle Bin<small>Drop thoughts for future learning</small></span></button>
           <hr class="start-menu-sep">
           <a class="start-item" href="https://github.com/TitanXS75" target="_blank" rel="noopener noreferrer"><span>↗</span><span>GitHub Profile</span></a>
           <a class="start-item" href="https://www.linkedin.com/in/sarthak-sontakke" target="_blank" rel="noopener noreferrer"><span>↗</span><span>LinkedIn</span></a>
@@ -826,6 +878,68 @@
     githubBody.replaceChildren(hero, matrix, tableWrap);
   }
 
+  // Recycle Bin: Visitor Thoughts for Future Learning
+  const RECYCLE_STORAGE_KEY = 'xp_recycled_thoughts';
+
+  function loadRecycledThoughts() {
+    try {
+      const saved = window.localStorage.getItem(RECYCLE_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecycledThoughts(items) {
+    try {
+      window.localStorage.setItem(RECYCLE_STORAGE_KEY, JSON.stringify(items));
+    } catch { }
+  }
+
+  const recycledThoughts = loadRecycledThoughts();
+
+  function renderRecycleBin() {
+    const iconSrc = recycledThoughts.length > 0
+      ? 'assets/icon-recycle-full.svg'
+      : 'assets/icon-recycle-empty.svg';
+    const desktopImg = document.querySelector('[data-recycle-desktop-icon] img');
+    const titleImg = document.querySelector('[data-recycle-title-icon]');
+    if (desktopImg) desktopImg.src = iconSrc;
+    if (titleImg) titleImg.src = iconSrc;
+
+    const statusCount = document.querySelector('#recycle-status-count');
+    if (statusCount) {
+      statusCount.textContent = `${recycledThoughts.length} ${recycledThoughts.length === 1 ? 'thought' : 'thoughts'} recycled`;
+    }
+
+    const listEl = document.querySelector('#recycle-thoughts');
+    if (!listEl) return;
+    if (!recycledThoughts.length) {
+      listEl.hidden = true;
+      listEl.replaceChildren();
+      return;
+    }
+
+    listEl.hidden = false;
+    const heading = document.createElement('p');
+    heading.className = 'recycle-thoughts-title';
+    heading.textContent = 'Recycled for future learning';
+
+    const nodes = [heading];
+    recycledThoughts.forEach((entry) => {
+      const card = document.createElement('div');
+      card.className = 'recycle-thought-card';
+      const p = document.createElement('p');
+      p.textContent = entry.text;
+      const timeEl = document.createElement('time');
+      timeEl.textContent = entry.date || '';
+      card.append(p, timeEl);
+      nodes.push(card);
+    });
+    listEl.replaceChildren(...nodes);
+  }
+
   function updateClock() {
     if (!clock) return;
     clock.dateTime = new Date().toISOString();
@@ -838,6 +952,7 @@
   buildStartMenu();
   renderProjects();
   renderGitHubWindow();
+  renderRecycleBin();
   updateClock();
   window.setInterval(updateClock, 30_000);
 
@@ -1070,6 +1185,35 @@
         });
 
         contactStatus.append(gmailLink, ' or ', copyBtn);
+      }
+    });
+  }
+
+  const recycleForm = document.querySelector('#recycle-form');
+  const recycleInput = document.querySelector('#recycle-thought-input');
+  const recycleStatus = document.querySelector('#recycle-form-status');
+
+  if (recycleForm && recycleInput) {
+    recycleForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!recycleForm.reportValidity()) return;
+      const text = String(recycleInput.value || '').trim();
+      if (!text) return;
+
+      const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date());
+      recycledThoughts.unshift({ text, date });
+      saveRecycledThoughts(recycledThoughts);
+      recycleInput.value = '';
+      renderRecycleBin();
+
+      if (recycleStatus) {
+        recycleStatus.replaceChildren('Recycled for future learning. Thank you! ');
+        const gmailLink = document.createElement('a');
+        gmailLink.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${data.email}&su=${encodeURIComponent('Thought from your Recycle Bin')}&body=${encodeURIComponent(text)}`;
+        gmailLink.target = '_blank';
+        gmailLink.rel = 'noopener noreferrer';
+        gmailLink.textContent = 'Also send to Sarthak ↗';
+        recycleStatus.append(gmailLink);
       }
     });
   }
