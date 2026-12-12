@@ -777,7 +777,7 @@ body.window-maximized {
 
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -785,10 +785,18 @@ body.window-maximized {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 9px;
-  border: 1px solid #a9a69a;
+  padding: 10px;
+  border: 1px solid #91a4bd;
+  border-radius: 4px;
   background: #fff;
-  box-shadow: inset 1px 1px #fff;
+  box-shadow: inset 1px 1px #fff, 0 2px 7px rgb(33 69 120 / 8%);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.project-card:hover {
+  border-color: #316ac5;
+  box-shadow: inset 1px 1px #fff, 0 5px 14px rgb(33 69 120 / 16%);
+  transform: translateY(-1px);
 }
 
 .project-card .project-info {
@@ -807,11 +815,12 @@ body.window-maximized {
 .project-preview {
   position: relative;
   display: flex;
-  height: 140px;
+  height: 150px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   margin-bottom: 10px;
+  border: 1px solid #d4dde8;
 }
 
 .eco-preview {
@@ -1102,8 +1111,9 @@ body.window-maximized {
   gap: 8px;
   padding: 9px 10px;
   border: 1px solid #b5b2a6;
-  background: #f5f4ef;
-  box-shadow: inset 1px 1px #fff;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff 0%, #f3f5f7 100%);
+  box-shadow: inset 1px 1px #fff, 0 1px 4px rgb(30 58 95 / 8%);
 }
 
 .explorer-address-row {
@@ -1124,7 +1134,7 @@ body.window-maximized {
   border: 1px solid #7f9db9;
   background: #fff;
   color: #18283d;
-  font: 11px/1.3 "Courier New", monospace;
+  font: 700 11px/1.3 "Courier New", monospace;
 }
 
 .explorer-search-wrap {
@@ -1861,13 +1871,22 @@ body.window-maximized {
   gap: 14px;
   padding: 14px;
   border: 1px solid #b5b2a6;
-  background: #fff;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #fff 0%, #f4f8fd 70%, #edf4fd 100%);
+  box-shadow: inset 0 1px #fff;
 }
 
 .github-profile-meta {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.github-eyebrow {
+  margin: 0 0 3px !important;
+  color: #316ac5 !important;
+  font: 700 9px/1.2 var(--font) !important;
+  letter-spacing: .12em;
 }
 
 .github-profile-meta img {
@@ -1905,6 +1924,60 @@ body.window-maximized {
   font-weight: 700;
 }
 
+.github-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 10px;
+  border: 1px solid #9db1c8;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff 0%, #f3f5f7 100%);
+  box-shadow: inset 1px 1px #fff;
+  color: #153863;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.github-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.github-search-wrap > span {
+  position: absolute;
+  left: 9px;
+  z-index: 1;
+  color: #316ac5;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.github-search {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 6px 9px 6px 30px;
+  border: 1px solid #7f9db9;
+  border-radius: 2px;
+  background: #fff;
+  color: #18283d;
+  font: 12px var(--font);
+}
+
+.github-search:focus {
+  outline: 2px solid #316ac5;
+  outline-offset: 0;
+}
+
+.github-result-count {
+  min-width: 92px;
+  color: #4d5967;
+  text-align: right;
+}
+
 .keyword-matrix {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1915,7 +1988,8 @@ body.window-maximized {
 .keyword-group {
   padding: 10px 12px;
   border: 1px solid #b5b2a6;
-  background: #fff;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #f7f9fc);
 }
 
 .keyword-group h3 {
@@ -1952,13 +2026,14 @@ body.window-maximized {
   margin-top: 12px;
   overflow-x: auto;
   border: 1px solid #7f9db9;
+  border-radius: 3px;
   background: #fff;
 }
 
 .repo-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .repo-table th {
@@ -1983,6 +2058,10 @@ body.window-maximized {
 
 .repo-table tbody tr:hover {
   background: #eef4fc;
+}
+
+.repo-table tbody tr[hidden] {
+  display: none;
 }
 
 .repo-name {
@@ -2554,6 +2633,14 @@ body.window-maximized {
 @media (max-width: 560px) {
   .desktop {
     padding: 12px 10px calc(var(--task-h) + 18px);
+  }
+
+  .github-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .github-result-count {
+    text-align: left;
   }
 
   .icons {

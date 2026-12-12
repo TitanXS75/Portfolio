@@ -777,16 +777,28 @@
       <div class="github-profile-meta">
         <img src="assets/sarthak-avatar.png" width="52" height="52" alt="Sarthak Sontakke">
         <div>
+          <p class="github-eyebrow">GITHUB REPOSITORY INDEX</p>
           <h2>Sarthak Sontakke (@TitanXS75)</h2>
           <p>15 Public GitHub Repositories · AI Agents, Local RAG, Full-Stack SaaS &amp; Mobile Apps</p>
         </div>
       </div>
       <div class="github-stats">
-        <span class="stat-pill">15 Public Repos</span>
-        <span class="stat-pill">10 Top Picks</span>
-        <span class="stat-pill">SIH 2025 Winner</span>
+        <span class="stat-pill"><strong>${reposList.length}</strong> Repositories</span>
+        <span class="stat-pill"><strong>10</strong> Top Picks</span>
+        <span class="stat-pill"><strong>SIH 2025</strong> Winner</span>
         <a class="xp-button" href="https://github.com/TitanXS75" target="_blank" rel="noopener noreferrer">Open GitHub ↗</a>
       </div>
+    `;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'github-toolbar';
+    toolbar.innerHTML = `
+      <label for="github-search">Find a repository</label>
+      <div class="github-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input id="github-search" class="github-search" type="search" placeholder="Search name, language, or purpose..." autocomplete="off">
+      </div>
+      <span class="github-result-count" id="github-result-count">${reposList.length} repositories</span>
     `;
 
     const matrix = document.createElement('div');
@@ -875,7 +887,24 @@
     });
     tableWrap.append(table);
 
-    githubBody.replaceChildren(hero, matrix, tableWrap);
+    githubBody.replaceChildren(hero, toolbar, matrix, tableWrap);
+
+    const githubSearch = toolbar.querySelector('#github-search');
+    const githubResultCount = toolbar.querySelector('#github-result-count');
+    if (githubSearch) {
+      githubSearch.addEventListener('input', () => {
+        const query = githubSearch.value.trim().toLowerCase();
+        let visible = 0;
+        tbody.querySelectorAll('tr').forEach((row) => {
+          const matches = row.textContent.toLowerCase().includes(query);
+          row.hidden = !matches;
+          if (matches) visible += 1;
+        });
+        if (githubResultCount) {
+          githubResultCount.textContent = `${visible} ${visible === 1 ? 'repository' : 'repositories'}`;
+        }
+      });
+    }
   }
 
   // Recycle Bin: Visitor Thoughts for Future Learning
